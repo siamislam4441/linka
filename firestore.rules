@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /videos/{videoId} {
+      // সবাই ভিডিও দেখতে পারবে
+      allow read: if true;
+
+      // শুধু লগইন করা অ্যাডমিন নতুন ভিডিও যোগ বা ডিলিট করতে পারবে
+      allow create, delete: if request.auth != null;
+
+      // ভিউ কাউন্ট বাড়ানো যাবে অথবা অ্যাডমিন সব আপডেট করতে পারবে
+      allow update: if request.auth != null || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+      );
+    }
+  }
+}

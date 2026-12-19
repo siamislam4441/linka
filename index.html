@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveTube — গুগল ড্রাইভ ভিডিও ভল্ট</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- হেডার -->
+  <header class="sticky top-0 z-40 bg-[#0f0f0f]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="closePlayer()">
+      <div class="bg-red-600 text-white w-8 h-6 rounded-md flex items-center justify-center font-bold text-sm">▶</div>
+      <h1 class="text-xl font-bold tracking-tight">Drive<span class="text-red-500">Tube</span></h1>
+    </div>
+
+    <div class="flex-1 max-w-xl">
+      <input id="searchInput" type="text" placeholder="ভিডিও খুঁজুন..."
+        class="w-full bg-zinc-900 border border-zinc-700 focus:border-blue-500 outline-none rounded-full px-4 py-2 text-sm text-white placeholder-zinc-400" />
+    </div>
+
+    <a href="admin.html"
+      class="bg-zinc-800 hover:bg-zinc-700 text-sm font-medium px-4 py-2 rounded-full border border-zinc-700 transition whitespace-nowrap">
+      অ্যাডমিন প্যানেল
+    </a>
+  </header>
+
+  <!-- ক্যাটাগরি বার -->
+  <nav class="px-4 py-3 flex gap-2 overflow-x-auto border-b border-zinc-900 sticky top-[61px] z-30 bg-[#0f0f0f]">
+    <button class="cat-btn active bg-white text-black px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="সব">সব</button>
+    <button class="cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="টিউটোরিয়াল">টিউটোরিয়াল</button>
+    <button class="cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="লেকচার">লেকচার</button>
+    <button class="cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="মুভি">মুভি</button>
+    <button class="cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="মিউজিক">মিউজিক</button>
+    <button class="cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap" data-cat="অন্যান্য">অন্যান্য</button>
+  </nav>
+
+  <!-- মূল কন্টেন্ট -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    <!-- ভিডিও প্লেয়ার -->
+    <section id="playerSection" class="hidden mb-8">
+      <div class="bg-[#181818] border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="relative w-full aspect-video bg-black">
+          <iframe id="videoFrame" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div>
+            <h2 id="playerTitle" class="text-xl font-bold text-white mb-1.5"></h2>
+            <div class="flex items-center gap-3 text-xs text-zinc-400">
+              <span id="playerCategory" class="bg-zinc-800 px-2.5 py-1 rounded text-zinc-200 font-medium"></span>
+              <span id="playerViews">0 ভিউ</span>
+            </div>
+            <p id="playerDesc" class="mt-3 text-sm text-zinc-300 whitespace-pre-line leading-relaxed"></p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="copyCurrentLink()" class="bg-zinc-800 hover:bg-zinc-700 px-3.5 py-2 rounded-lg text-xs font-medium">লিংক কপি</button>
+            <a id="openNewTab" href="#" target="_blank" class="bg-blue-600 hover:bg-blue-700 px-3.5 py-2 rounded-lg text-xs font-medium">নতুন ট্যাবে খুলুন</a>
+            <button onclick="closePlayer()" class="bg-red-600/20 text-red-400 hover:bg-red-600/30 px-3.5 py-2 rounded-lg text-xs font-medium">বন্ধ করুন ✕</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="loadingMsg" class="text-center text-zinc-400 py-14">ভিডিও লোড হচ্ছে...</div>
+    <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+    <div id="emptyMsg" class="hidden text-center text-zinc-500 py-16">কোনো ভিডিও পাওয়া যায়নি। অ্যাডমিন প্যানেল থেকে নতুন গুগল ড্রাইভ লিংক যুক্ত করুন।</div>
+  </main>
+
+  <footer class="border-t border-zinc-900 py-4 text-center text-xs text-zinc-500">
+    DriveTube — গুগল ড্রাইভ ভিডিও ভল্ট
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const videosRef = collection(db, "videos");
+
+    let allVideos = [];
+    let currentCategory = "সব";
+    let currentLink = "";
+
+    function extractDriveId(url) {
+      const match = (url || "").match(/\/d\/([a-zA-Z0-9_-]+)/) || (url || "").match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : null;
+    }
+
+    function toEmbedUrl(url) {
+      const id = extractDriveId(url);
+      return id ? `https://drive.google.com/file/d/${id}/preview` : url;
+    }
+
+    function renderVideos() {
+      const grid = document.getElementById("videoGrid");
+      const emptyMsg = document.getElementById("emptyMsg");
+      const term = document.getElementById("searchInput").value.toLowerCase().trim();
+
+      const filtered = allVideos.filter(v => {
+        const matchCat = currentCategory === "সব" || v.category === currentCategory;
+        const matchSearch = (v.title || "").toLowerCase().includes(term) || (v.description || "").toLowerCase().includes(term);
+        return matchCat && matchSearch;
+      });
+
+      grid.innerHTML = "";
+      if (filtered.length === 0) {
+        emptyMsg.classList.remove("hidden");
+        return;
+      }
+      emptyMsg.classList.add("hidden");
+
+      filtered.forEach(v => {
+        const thumb = v.thumbnail || `https://placehold.co/640x360/1f1f1f/ffffff?text=${encodeURIComponent(v.category || "Video")}`;
+        const card = document.createElement("div");
+        card.className = "bg-[#181818] hover:bg-[#242424] rounded-xl overflow-hidden cursor-pointer transition border border-zinc-800/80";
+        card.onclick = () => playVideo(v);
+        card.innerHTML = `
+          <div class="relative aspect-video bg-black overflow-hidden">
+            <img src="${thumb}" alt="${v.title}" class="w-full h-full object-cover" loading="lazy" />
+            <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[11px] px-2 py-0.5 rounded">${v.category || "ভিডিও"}</span>
+          </div>
+          <div class="p-3.5">
+            <h3 class="font-semibold text-sm text-white line-clamp-2 mb-1">${v.title}</h3>
+            <p class="text-xs text-zinc-400">${v.views || 0} ভিউ</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    const q = query(videosRef, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      document.getElementById("loadingMsg").classList.add("hidden");
+      allVideos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderVideos();
+    }, (error) => {
+      document.getElementById("loadingMsg").textContent = "firebase-config.js ফাইলে আপনার Firebase প্রজেক্টের তথ্য বসান।";
+      console.error(error);
+    });
+
+    window.playVideo = async (v) => {
+      currentLink = v.driveLink;
+      document.getElementById("videoFrame").src = toEmbedUrl(v.driveLink);
+      document.getElementById("playerTitle").textContent = v.title;
+      document.getElementById("playerCategory").textContent = v.category || "অন্যান্য";
+      document.getElementById("playerViews").textContent = `${(v.views || 0) + 1} ভিউ`;
+      document.getElementById("playerDesc").textContent = v.description || "";
+      document.getElementById("openNewTab").href = v.driveLink;
+      document.getElementById("playerSection").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      try {
+        await updateDoc(doc(db, "videos", v.id), { views: increment(1) });
+      } catch (e) {}
+    };
+
+    window.closePlayer = () => {
+      document.getElementById("videoFrame").src = "";
+      document.getElementById("playerSection").classList.add("hidden");
+    };
+
+    window.copyCurrentLink = () => {
+      if (!currentLink) return;
+      navigator.clipboard.writeText(currentLink);
+      alert("ভিডিও লিংক কপি হয়েছে!");
+    };
+
+    document.getElementById("searchInput").addEventListener("input", renderVideos);
+    document.querySelectorAll(".cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cat-btn").forEach(b => b.className = "cat-btn bg-zinc-800 hover:bg-zinc-700 text-white px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap");
+        btn.className = "cat-btn active bg-white text-black px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap";
+        currentCategory = btn.dataset.cat;
+        renderVideos();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveTube — অ্যাডভান্সড অ্যাডমিন প্যানেল</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- লগইন ভিউ -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-7 shadow-2xl">
+      <div class="flex items-center justify-center gap-2 mb-6">
+        <div class="bg-red-600 text-white w-9 h-7 rounded-md flex items-center justify-center font-bold">▶</div>
+        <h1 class="text-2xl font-bold">Drive<span class="text-red-500">Tube</span> Admin</h1>
+      </div>
+      <p class="text-sm text-zinc-400 text-center mb-6">শুধুমাত্র অনুমোদিত অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">অ্যাডমিন ইমেইল</label>
+          <input id="adminEmail" type="email" required placeholder="admin@example.com"
+            class="w-full bg-zinc-900 border border-zinc-700 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">পাসওয়ার্ড</label>
+          <input id="adminPassword" type="password" required placeholder="••••••••"
+            class="w-full bg-zinc-900 border border-zinc-700 focus:border-blue-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <button type="submit" id="loginBtn"
+          class="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded-xl font-semibold text-sm transition">
+          লগইন করুন
+        </button>
+      </form>
+      <p id="loginError" class="text-red-400 text-xs mt-3 text-center"></p>
+      <div class="mt-6 text-center">
+        <a href="index.html" class="text-xs text-zinc-400 hover:text-white underline">← মূল ওয়েবসাইটে ফিরে যান</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- অ্যাডমিন ড্যাশবোর্ড -->
+  <div id="dashboardScreen" class="hidden min-h-screen flex flex-col">
+    <!-- টপ বার -->
+    <header class="sticky top-0 z-40 bg-[#141414] border-b border-zinc-800 px-5 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-red-600 text-white w-8 h-6 rounded flex items-center justify-center font-bold text-xs">▶</div>
+        <span class="font-bold text-lg">অ্যাডমিন ড্যাশবোর্ড</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="adminUserEmail" class="hidden sm:inline text-xs text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full"></span>
+        <a href="index.html" class="bg-zinc-800 hover:bg-zinc-700 text-xs px-3 py-1.5 rounded-lg">সাইট দেখুন</a>
+        <button onclick="logout()" class="bg-red-600/20 text-red-400 hover:bg-red-600/30 text-xs px-3 py-1.5 rounded-lg">লগআউট</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- পরিসংখ্যান কার্ড -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="glass-panel rounded-xl p-5">
+          <p class="text-xs text-zinc-400">মোট ভিডিও</p>
+          <p id="statTotalVideos" class="text-3xl font-bold mt-1">0</p>
+        </div>
+        <div class="glass-panel rounded-xl p-5">
+          <p class="text-xs text-zinc-400">মোট ভিউ</p>
+          <p id="statTotalViews" class="text-3xl font-bold mt-1 text-blue-400">0</p>
+        </div>
+        <div class="glass-panel rounded-xl p-5">
+          <p class="text-xs text-zinc-400">মোট ক্যাটাগরি</p>
+          <p id="statTotalCats" class="text-3xl font-bold mt-1 text-emerald-400">0</p>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- ভিডিও যোগ/এডিট ফর্ম -->
+        <section class="glass-panel rounded-2xl p-5 lg:col-span-1 h-fit">
+          <h2 id="formTitle" class="text-base font-bold mb-4">নতুন ভিডিও যুক্ত করুন</h2>
+          <form id="videoForm" class="space-y-3">
+            <input type="hidden" id="editId" />
+            <div>
+              <label class="text-xs text-zinc-400">ভিডিওর শিরোনাম *</label>
+              <input id="vTitle" type="text" required placeholder="যেমন: SSC Physics Chapter 1"
+                class="w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400">গুগল ড্রাইভ শেয়ার লিংক *</label>
+              <input id="vDriveLink" type="url" required placeholder="https://drive.google.com/file/d/.../view"
+                class="w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400">ক্যাটাগরি</label>
+              <select id="vCategory" class="w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none">
+                <option value="টিউটোরিয়াল">টিউটোরিয়াল</option>
+                <option value="লেকচার">লেকচার</option>
+                <option value="মুভি">মুভি</option>
+                <option value="মিউজিক">মিউজিক</option>
+                <option value="অন্যান্য">অন্যান্য</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400">থাম্বনেইল ইমেজ লিংক (ঐচ্ছিক)</label>
+              <input id="vThumb" type="url" placeholder="https://..."
+                class="w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-400">বিবরণ (ঐচ্ছিক)</label>
+              <textarea id="vDesc" rows="3" placeholder="ভিডিও সম্পর্কে সংক্ষিপ্ত তথ্য..."
+                class="w-full mt-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-blue-500"></textarea>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="submit" id="saveBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 py-2 rounded-lg text-sm font-semibold">সেভ করুন</button>
+              <button type="button" id="cancelBtn" onclick="resetForm()" class="hidden bg-zinc-700 hover:bg-zinc-600 px-4 py-2 rounded-lg text-sm">বাতিল</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ভিডিও ম্যানেজমেন্ট টেবিল -->
+        <section class="glass-panel rounded-2xl p-5 lg:col-span-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h2 class="text-base font-bold">সংরক্ষিত ভিডিওসমূহ</h2>
+            <input id="adminSearch" type="text" placeholder="তালিকায় খুঁজুন..."
+              class="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-blue-500 w-full sm:w-56" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="text-xs text-zinc-400 border-b border-zinc-800">
+                <tr>
+                  <th class="py-2 pr-3">শিরোনাম</th>
+                  <th class="py-2 px-3">ক্যাটাগরি</th>
+                  <th class="py-2 px-3">ভিউ</th>
+                  <th class="py-2 pl-3 text-right">অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody id="videoTableBody" class="divide-y divide-zinc-800/70"></tbody>
+            </table>
+          </div>
+          <p id="emptyTableMsg" class="hidden text-center text-zinc-500 text-sm py-8">এখনও কোনো ভিডিও যুক্ত করা হয়নি।</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { firebaseConfig, ADMIN_EMAILS } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const videosRef = collection(db, "videos");
+
+    let allVideos = [];
+
+    function renderDashboard() {
+      const tbody = document.getElementById("videoTableBody");
+      const emptyMsg = document.getElementById("emptyTableMsg");
+      const term = document.getElementById("adminSearch").value.toLowerCase().trim();
+
+      const totalViews = allVideos.reduce((sum, v) => sum + (v.views || 0), 0);
+      const uniqueCats = new Set(allVideos.map(v => v.category || "অন্যান্য")).size;
+      document.getElementById("statTotalVideos").textContent = allVideos.length;
+      document.getElementById("statTotalViews").textContent = totalViews;
+      document.getElementById("statTotalCats").textContent = uniqueCats;
+
+      const filtered = allVideos.filter(v => (v.title || "").toLowerCase().includes(term) || (v.category || "").toLowerCase().includes(term));
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyMsg.classList.remove("hidden");
+        return;
+      }
+      emptyMsg.classList.add("hidden");
+
+      filtered.forEach(v => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-zinc-800/40";
+        tr.innerHTML = `
+          <td class="py-3 pr-3 font-medium text-white max-w-[220px] truncate">${v.title}</td>
+          <td class="py-3 px-3 text-xs text-zinc-300"><span class="bg-zinc-800 px-2 py-0.5 rounded">${v.category || "অন্যান্য"}</span></td>
+          <td class="py-3 px-3 text-xs text-zinc-400">${v.views || 0}</td>
+          <td class="py-3 pl-3 text-right whitespace-nowrap space-x-1.5">
+            <button onclick="editVideo('${v.id}')" class="bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 px-2.5 py-1 rounded text-xs">এডিট</button>
+            <button onclick="deleteVideo('${v.id}')" class="bg-red-600/20 text-red-400 hover:bg-red-600/30 px-2.5 py-1 rounded text-xs">ডিলিট</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    let unsubscribe = null;
+    function startListening() {
+      if (unsubscribe) unsubscribe();
+      const q = query(videosRef, orderBy("createdAt", "desc"));
+      unsubscribe = onSnapshot(q, (snap) => {
+        allVideos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderDashboard();
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      const loginScreen = document.getElementById("loginScreen");
+      const dashScreen = document.getElementById("dashboardScreen");
+      const loginError = document.getElementById("loginError");
+
+      if (user) {
+        if (ADMIN_EMAILS.length > 0 && !ADMIN_EMAILS.includes(user.email)) {
+          await signOut(auth);
+          loginError.textContent = "এই ইমেইলটি অ্যাডমিন হিসেবে অনুমোদিত নয়!";
+          return;
+        }
+        loginScreen.classList.add("hidden");
+        dashScreen.classList.remove("hidden");
+        document.getElementById("adminUserEmail").textContent = user.email;
+        startListening();
+      } else {
+        loginScreen.classList.remove("hidden");
+        dashScreen.classList.add("hidden");
+        if (unsubscribe) unsubscribe();
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      const loginError = document.getElementById("loginError");
+      loginError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        loginError.textContent = "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে!";
+      }
+    });
+
+    window.logout = () => signOut(auth);
+
+    document.getElementById("videoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editId").value;
+      const data = {
+        title: document.getElementById("vTitle").value.trim(),
+        driveLink: document.getElementById("vDriveLink").value.trim(),
+        category: document.getElementById("vCategory").value,
+        thumbnail: document.getElementById("vThumb").value.trim(),
+        description: document.getElementById("vDesc").value.trim()
+      };
+      try {
+        if (id) {
+          await updateDoc(doc(db, "videos", id), data);
+        } else {
+          await addDoc(videosRef, { ...data, views: 0, createdAt: serverTimestamp() });
+        }
+        resetForm();
+      } catch (err) {
+        alert("সেভ করতে সমস্যা হয়েছে! Firestore Rules চেক করুন।");
+        console.error(err);
+      }
+    });
+
+    window.editVideo = (id) => {
+      const v = allVideos.find(x => x.id === id);
+      if (!v) return;
+      document.getElementById("editId").value = v.id;
+      document.getElementById("vTitle").value = v.title || "";
+      document.getElementById("vDriveLink").value = v.driveLink || "";
+      document.getElementById("vCategory").value = v.category || "অন্যান্য";
+      document.getElementById("vThumb").value = v.thumbnail || "";
+      document.getElementById("vDesc").value = v.description || "";
+      document.getElementById("formTitle").textContent = "ভিডিও এডিট করুন";
+      document.getElementById("saveBtn").textContent = "আপডেট করুন";
+      document.getElementById("cancelBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteVideo = async (id) => {
+      if (confirm("আপনি কি নিশ্চিতভাবে এই ভিডিওটি মুছে ফেলতে চান?")) {
+        await deleteDoc(doc(db, "videos", id));
+      }
+    };
+
+    window.resetForm = () => {
+      document.getElementById("videoForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("formTitle").textContent = "নতুন ভিডিও যুক্ত করুন";
+      document.getElementById("saveBtn").textContent = "সেভ করুন";
+      document.getElementById("cancelBtn").classList.add("hidden");
+    };
+
+    document.getElementById("adminSearch").addEventListener("input", renderDashboard);
+  </script>
+</body>
+</html>
