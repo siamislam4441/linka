@@ -13,5 +13,5 @@ export const firebaseConfig = {
 
 // আপনার অ্যাডমিন ইমেইল (যাতে শুধু এই ইমেইল থেকেই অ্যাডমিন প্যানেলে অ্যাক্সেস পাওয়া যায়)
 export const ADMIN_EMAILS = [
-  "admin@example.com"
+  "isiam0987667@gmail.com"
 ];
